@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Überraschung!</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f1ee; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: white; max-width: 450px; width: 100%; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
+        .badge { display: inline-block; background: #fbe9e7; color: #c0392b; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
+        h1 { color: #c0392b; margin-bottom: 10px; font-size: 24px; }
+        p { line-height: 1.5; margin-bottom: 15px; color: #555; }
+        .voucher-img { width: 100%; border-radius: 12px; margin: 15px 0; object-fit: cover; }
+        input[type="password"], input[type="date"], textarea { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; }
+        button, .btn-link { display: inline-block; width: 100%; padding: 14px; margin-top: 10px; background-color: #c0392b; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; text-decoration: none; transition: background 0.2s; }
+        button:hover, .btn-link:hover { background-color: #a93226; }
+        .btn-secondary { background-color: #2c3e50; margin-bottom: 20px; }
+        .btn-secondary:hover { background-color: #1a252f; }
+        .error-msg { color: #c0392b; font-size: 14px; margin-top: 10px; display: none; }
+        .calendar-box { background-color: #f9f9f9; padding: 20px; border-radius: 12px; border: 1px solid #eee; margin-top: 20px; text-align: left; }
+        #gutschein-inhalt { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <!-- BEREICH 1: Passwort-Sperre -->
+        <div id="login-bereich">
+            <span class="badge" id="login-monat">Gutschein</span>
+            <h1>Geheime Überraschung 🎄</h1>
+            <p>Gib das Passwort ein, um diesen Gutschein freizuschalten!</p>
+            <input type="password" id="passwort-eingabe" placeholder="Passwort eingeben...">
+            <button onclick="pruefePasswort()">Freischalten</button>
+            <p class="error-msg" id="fehler-text">Ups, das war leider falsch! Versuch's nochmal.</p>
+        </div>
+
+        <!-- BEREICH 2: Der eigentliche Gutschein -->
+        <div id="gutschein-inhalt">
+            <span class="badge" id="inhalt-monat">Monat</span>
+            <h1 id="titel">Titel</h1>
+            <img id="bild" src="" alt="Gutschein Bild" class="voucher-img">
+            <p><em id="spruch"></em></p>
+
+            <a id="ausflug-link" href="#" target="_blank" class="btn-link btn-secondary">
+                🔗 Zum Ausflugsziel
+            </a>
+
+            <div class="calendar-box">
+                <h3 style="margin-bottom: 10px; font-size: 16px;">📅 Wann wäre dein Wunschtermin?</h3>
+                <form id="termin-form" action="https://formspree.io/f/mdezlzqp" method="POST">
+                    <!-- Verstecktes Feld für weitergabe Gutscheinname -->
+                    <input type="hidden" id="gutschein-name" name="gutschein">
+                    <label for="datum" style="font-size: 14px; color: #555;">Wunschdatum wählen:</label>
+                    <input type="date" id="datum" name="datum" required>
+                    
+                    <label for="notiz" style="font-size: 14px; color: #555;">Was möchtest du mir noch mitteilen?</label>
+                    <textarea id="notiz" name="notiz" rows="2" placeholder="z.B. Erst ab 14 Uhr..."></textarea>
+                    
+                    <button type="submit">Termin vorschlagen</button>
+                </form>
+                <p id="bestaetigung" style="color: green; margin-top: 10px; display: none; font-weight: bold;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lädt zuerst deine Daten-Datei -->
+    <script src="daten.js"></script>
+
+    <!-- Dann die Logik -->
+    <script>
+        // Liest ?id=... aus der URL aus (falls keine ID da ist, wird "1" genommen)
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id') || "1";
+        const daten = gutscheine[id];
+
+        if (daten) {
+            document.getElementById("login-monat").innerText = "Gutschein #" + id + " • " + daten.monat;
+            document.getElementById("inhalt-monat").innerText = daten.monat;
+            document.getElementById("titel").innerText = daten.titel;
+            document.getElementById("bild").src = daten.bild;
+            document.getElementById("spruch").innerText = '"' + daten.spruch + '"';
+            document.getElementById("ausflug-link").href = daten.link;
+            document.getElementById("ausflug-link").innerText = "🔗 " + daten.linkText;
+            document.getElementById("gutschein-name").value = daten.monat + " - " + daten.titel;
+        } else {
+            document.getElementById("login-bereich").innerHTML = "<h1>Ups!</h1><p>Dieser Gutschein wurde nicht gefunden.</p>";
+        }
+
+        function pruefePasswort() {
+            const eingabe = document.getElementById("passwort-eingabe").value;
+            const fehler = document.getElementById("fehler-text");
+
+            if (eingabe.toLowerCase().trim() === daten.passwort.toLowerCase()) {
+                document.getElementById("login-bereich").style.display = "none";
+                document.getElementById("gutschein-inhalt").style.display = "block";
+            } else {
+                fehler.style.display = "block";
+            }
+        }
+
+        document.getElementById("passwort-eingabe").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                pruefePasswort();
+            }
+        });
+
+        function terminAbsenden(event) {
+            event.preventDefault();
+            const gewaehltesDatum = document.getElementById("datum").value;
+            const bestaetigung = document.getElementById("bestaetigung");
+            bestaetigung.style.display = "block";
+            bestaetigung.innerText = "Super! Der " + gewaehltesDatum + " für den " + daten.monat + " wurde vorgemerkt.";
+        }
+    </script>
+</body>
+</html>
